@@ -6,7 +6,7 @@
 --ctl:light-dark(#f3dcd3,#331d23);--line:light-dark(#e6cfc7,#4a3036);
 --gold:#c9a77c;--prata:#c8c0c2;--prata-luz:#ebe6e7;--prata-sombra:#a49a9d;--btn:light-dark(#5a1f2b,#c9a77c);--btnt:light-dark(#fffaf8,#150a0d);
 --c:min(100% - 40px,1240px)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=light]{color-scheme:only light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:56px}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
@@ -103,7 +103,7 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 /* design panels */
 .panel{position:relative;margin:auto;width:min(100% - 40px,1312px);height:100svh;display:flex;align-items:flex-end;padding-bottom:64px}
 .panel .slot{position:absolute;inset:80px 6px 36%}
-.panel{color-scheme:light;--vinho:#5a1f2b;--rosa:#f6ebe7}
+.panel{color-scheme:light;color:var(--ink);--vinho:#5a1f2b;--rosa:#f6ebe7}
 .panel::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);z-index:-1;pointer-events:none;background:linear-gradient(180deg,var(--vinho) 0 62%,var(--rosa) 62%)}
 @media(min-width:1024px){.panel::before{background:linear-gradient(90deg,var(--rosa) 0 50%,var(--vinho) 50%)}.panel.r::before{background:linear-gradient(90deg,var(--vinho) 0 50%,var(--rosa) 50%)}}
 .copy{position:relative;z-index:20;width:100%;text-align:center;opacity:0;transform:translateY(30px);transition:opacity .8s,transform .8s}
@@ -111,12 +111,12 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .hx{font-size:clamp(40px,7vw,80px);font-weight:600;line-height:1.05;letter-spacing:-.015em;text-wrap:balance}
 .lead{font-size:clamp(19px,2vw,24px);line-height:1.35;font-weight:500;text-wrap:balance}
 .copy .lead{margin:16px auto 0;max-width:20em;color:var(--mute)}
-@media(min-width:1024px){.panel{height:92svh;align-items:center;padding-bottom:0}.panel .slot{inset:10% 0 15% auto;width:58%}.panel.r .slot{inset:10% auto 15% 0}.copy{width:40%;text-align:left}.copy .lead{margin:24px 0 0}.panel.r .copy{margin-left:auto}}
+@media(min-width:1024px){.panel{height:92svh;align-items:center;padding-bottom:0}.panel .slot{inset:10% 0 15% auto;width:58%}.panel.r .slot{inset:10% auto 15% 0}.copy{width:50vw;flex:none;padding:0 40px;margin-left:calc(50% - 50vw)}.copy .lead{margin:24px auto 0}.panel.r .copy{margin-left:auto;margin-right:calc(50% - 50vw)}}
 
 /* covered sections */
 .cover{position:relative;z-index:20;background:var(--bg)}
 .sec{padding-block:clamp(80px,12vw,160px)}
-.h2{width:var(--c);margin:auto;font-size:clamp(32px,4.6vw,56px);font-weight:600;line-height:1.07;letter-spacing:-.01em;text-wrap:balance}
+.h2{width:var(--c);margin:auto;text-align:center;font-size:clamp(32px,4.6vw,56px);font-weight:600;line-height:1.07;letter-spacing:-.01em;text-wrap:balance}
 
 /* highlight rail */
 .fan{position:relative;display:flex;align-items:center;justify-content:center;width:100%;overflow:hidden;margin-top:clamp(28px,4vw,48px);padding-block:28px 36px;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline-offset:-3px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
@@ -190,8 +190,8 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .sw button{width:36px;height:36px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 2px var(--line);transition:box-shadow .3s}
 .sw button[aria-checked=true]{box-shadow:0 0 0 2px var(--ink)}
 .cn{font-size:14px;font-weight:600;margin-top:12px}
-.pr{display:flex;flex-wrap:wrap;justify-content:inherit;align-items:center;gap:16px 24px;margin-top:32px;font-size:20px;font-weight:500}
-@media(min-width:1024px){.box{grid-template-columns:1fr 1fr;height:42.5rem;padding:64px}.box .pv{height:100%}.box .info{align-items:flex-start;text-align:left;padding:0}}
+.pr{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:16px 24px;margin-top:32px;font-size:20px;font-weight:500}
+@media(min-width:1024px){.box{grid-template-columns:1fr 1fr;height:42.5rem;padding:64px}.box .pv{height:100%}.box .info{align-items:flex-start;text-align:left;padding:0}.pr{justify-content:flex-start}}
 .svc{width:var(--c);margin:20px auto 0;display:grid;gap:20px}
 .svc div{padding:32px;border-radius:28px;background:var(--card)}
 .svc svg{font-size:36px;color:var(--gold)}
@@ -202,7 +202,7 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 
 /* produtos */
 .prod{padding-bottom:clamp(80px,12vw,160px)}
-.prod .top{width:var(--c);margin:auto;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 32px}
+.prod .top{width:var(--c);margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px}
 .prod .top p{color:var(--mute);max-width:30em}
 .chips{width:var(--c);margin:28px auto 0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 .chips button{flex:none;min-height:44px;padding:0 20px;border-radius:999px;background:var(--ctl);font-size:16px;font-weight:500;transition:background .2s,color .2s}
@@ -217,7 +217,7 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .pc .val{font-size:17px;font-weight:600}
 .pc .row a{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;border:1px solid var(--line);font-size:15px;font-weight:500;transition:background .2s}
 .pc .row a:hover{background:var(--ctl)}
-.about .intro{width:min(var(--c),40em);margin:24px 0 0 calc((100% - var(--c))/2);font-size:clamp(19px,2vw,24px);line-height:1.4;font-weight:500;color:var(--mute);text-wrap:pretty}
+.about .intro{width:min(var(--c),40em);margin:24px auto 0;text-align:center;font-size:clamp(19px,2vw,24px);line-height:1.4;font-weight:500;color:var(--mute);text-wrap:pretty}
 .about .svc{margin-top:40px}
 .about .svc div{min-height:0}
 @media(min-width:640px){.about .svc{grid-template-columns:repeat(2,minmax(0,1fr))}.about .wide{grid-column:1/-1}}

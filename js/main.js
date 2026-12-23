@@ -139,7 +139,7 @@ if(window.THREE){
  const makeHP=()=>{
   const g=new T.Group(),inner=new T.Group();g.add(inner);inner.position.y=.06;
   const gold=new T.MeshStandardMaterial({color:0xe6bd73,metalness:1,roughness:.17});
-  const gem=new T.MeshStandardMaterial({metalness:.25,roughness:.03,flatShading:true,envMapIntensity:2.2});
+  const gem=new T.MeshStandardMaterial({metalness:.25,roughness:.03,flatShading:true,envMapIntensity:1.5});
   // teardrop profile (radius, height)
   const prof=[[0,.46],[.05,.38],[.11,.27],[.18,.14],[.235,.02],[.26,-.08],[.25,-.17],[.21,-.25],[.13,-.31],[0,-.33]];
   const gemGeo=new T.LatheGeometry(prof.map(([x,y])=>new T.Vector2(x,y)),12);
@@ -166,7 +166,7 @@ if(window.THREE){
    const lk=new T.Mesh(new T.TorusGeometry(.03,.009,8,16),gold);lk.position.y=-.07;lk.rotation.y=Math.PI/2;e.add(lk);
    drop(e,[0,-.32,0],.5)});
   const tc=new T.Color();
-  const set=(n,now)=>{tc.set(COL[n].gem);if(now){gem.color.copy(tc);gem.emissive.copy(tc).multiplyScalar(.12)}};
+  const set=(n,now)=>{tc.set(COL[n].gem).convertSRGBToLinear().multiplyScalar(.62);if(now){gem.color.copy(tc);gem.emissive.copy(tc).multiplyScalar(.12)}};
   const lerp=k=>{gem.color.lerp(tc,k);gem.emissive.copy(gem.color).multiplyScalar(.12)};
   return {g,set,lerp};
  };

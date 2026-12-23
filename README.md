@@ -11,7 +11,7 @@ Protótipo da landing page da **conceitojad acessórios**, semijoias banhadas a 
 - Slider de destaques com fotos reais dos produtos
 - Catálogo com filtro por categoria (Conjuntos, Brincos, Colares, Anéis, Braceletes)
 - Escolha da pedra (Rubi, Safira, Esmeralda, Lilás) e pedido pelo Instagram
-- Modo claro e escuro automático, responsivo e com respeito a "reduzir movimento"
+- Visual claro fixo em todos os aparelhos, responsivo e com respeito a "reduzir movimento"
 
 ## Estrutura
 
