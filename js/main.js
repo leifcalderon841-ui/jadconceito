@@ -136,7 +136,34 @@ if(window.THREE){
   const pl=(w,h,p,ry,rx,c)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:c||0xffffff,side:T.DoubleSide}));m.position.set(...p);m.rotation.set(rx||0,ry||0,0);s.add(m)};
   pl(7,7,[0,5.8,0],0,Math.PI/2);pl(3,6,[5.8,1,0],-Math.PI/2);pl(2.5,5,[-5.8,0,1.5],Math.PI/2,0,0xfff1e6);pl(4,1.2,[0,1.5,5.8],Math.PI,0,0xffffff);pl(5,1,[0,-2,-5.8],0,0,0xffe2c4);
   const pm=new T.PMREMGenerator(r);const tx=pm.fromScene(s,.03).texture;pm.dispose();return tx};
- const makeHP=()=>{
+ /* forma do busto feminino (manequim de costura): largura a, profundidade b por altura y */
+ const BODY=(()=>{
+  const tab=[[2.05,.36,.36],[1.7,.37,.37],[1.35,.39,.39],[1.18,.48,.44],[1.08,.78,.5],[.98,1.12,.56],[.86,1.36,.6],[.66,1.47,.62],[.42,1.46,.63],[.18,1.32,.62],[-.1,1.22,.6],[-.45,1.15,.57],[-.85,1.03,.53],[-1.3,.9,.5],[-1.7,.96,.53],[-2.15,1.2,.62],[-2.6,1.32,.68],[-3,1.3,.68],[-3.4,1.2,.64]];
+  const cv=new T.CatmullRomCurve3(tab.map(([y,a,b])=>new T.Vector3(a,y,b)),false,'centripetal');
+  const S=cv.getSpacedPoints(900).sort((u,v)=>v.y-u.y);
+  const at=y=>{if(y>=S[0].y)return S[0];if(y<=S[S.length-1].y)return S[S.length-1];let lo=0,hi=S.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(S[m].y>y)lo=m;else hi=m}const A=S[lo],B=S[hi],t=(A.y-y)/(A.y-B.y||1);return {x:A.x+(B.x-A.x)*t,z:A.z+(B.z-A.z)*t}};
+  const nAt=y=>{const t=Math.min(1,Math.max(0,(1.2-y)/.35));return 2+.6*t};
+  const tilt=y=>.1*Math.min(1,Math.max(0,(y-1.15)/.9));
+  const breast=(x,y)=>{let d=0;for(const cx of [-.5,.5]){const dx=(x-cx)/.29,dy=(y+.25)/(y>-.25?.38:.22);d+=Math.exp(-(dx*dx+dy*dy)/2)}return .27*d};
+  const front=(x,y)=>{const q=at(y),n=nAt(y),u=Math.min(1,Math.abs(x)/q.x);return q.z*Math.pow(1-Math.pow(u,n),1/n)+breast(x,y)+tilt(y)};
+  const back=(x,y)=>{const q=at(y),n=nAt(y),u=Math.min(1,Math.abs(x)/q.x);return -q.z*Math.pow(1-Math.pow(u,n),1/n)+tilt(y)};
+  const topY=x=>{x=Math.abs(x);let y=1.2;for(let k=0;k<=80;k++){const yy=1.2-k*.005;if(at(yy).x>=x){return yy}}return y};
+  const geo=()=>{const R=170,C=110,Y0=2.05,Y1=-3.4,pos=[],idx=[];
+   for(let i=0;i<=R;i++){const y=Y0+(Y1-Y0)*i/R,q=at(y),n=nAt(y);
+    for(let j=0;j<C;j++){const th=j/C*Math.PI*2,sn=Math.sin(th),cs=Math.cos(th);
+     const x=q.x*Math.sign(sn)*Math.pow(Math.abs(sn),2/n);let z=q.z*Math.sign(cs)*Math.pow(Math.abs(cs),2/n);
+     if(z>0){const w=Math.min(1,Math.max(0,(z/q.z-.15)/.6));z+=breast(x,y)*w}
+     pos.push(x,y,z+tilt(y))}}
+   for(let i=0;i<R;i++)for(let j=0;j<C;j++){const a=i*C+j,b=i*C+(j+1)%C,c=a+C,d=b+C;idx.push(a,c,b,b,c,d)}
+   // tampas (pescoço e base)
+   const cap=(row,up)=>{const base=pos.length/3,yy=pos[row*C*3+1];let cx=0,cz=0;for(let j=0;j<C;j++){cx+=pos[(row*C+j)*3];cz+=pos[(row*C+j)*3+2]}
+    pos.push(cx/C,yy,cz/C);for(let j=0;j<C;j++)pos.push(pos[(row*C+j)*3],yy,pos[(row*C+j)*3+2]);
+    for(let j=0;j<C;j++){const a=base+1+j,b=base+1+(j+1)%C;if(up)idx.push(base,b,a);else idx.push(base,a,b)}};
+   cap(0,true);cap(R,false);
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g};
+  return {front,back,topY,geo};
+ })();
+ const makeHP=bust=>{
   const g=new T.Group(),inner=new T.Group();g.add(inner);inner.position.y=.06;
   const gold=new T.MeshStandardMaterial({color:0xe6bd73,metalness:1,roughness:.17});
   const gem=new T.MeshStandardMaterial({metalness:.25,roughness:.03,flatShading:true,envMapIntensity:1.5});
@@ -151,25 +178,29 @@ if(window.THREE){
    for(const a of [.2,.42,.62,.8]){const i=Math.round(a*(outline.length-1));for(const q of [outline[i]]){const pr=new T.Mesh(new T.SphereGeometry(.03,10,8),gold);pr.position.set(q.x,q.y,.06);d.add(pr)}}
    return d};
   // chain: a 3D loop around the neck that dips to the front
-  const pts=[];for(let i=0;i<=64;i++){const th=i/64*Math.PI*2,f=((1+Math.cos(th))/2)**2;pts.push(new T.Vector3(1.05*Math.sin(th),1.35-1.95*f,.75*Math.cos(th)))}
-  const cv=new T.CatmullRomCurve3(pts,true),N=190;
-  const link=new T.TorusGeometry(.024,.007,6,14);
+  const pts=[];for(let i=0;i<=64;i++){const th=i/64*Math.PI*2,c=Math.cos(th);if(bust){const x=.74*Math.sin(th),y0=BODY.topY(x)+.03;if(c<=0)pts.push(new T.Vector3(x,y0,BODY.back(x,y0)-.035));else{const y=y0-1.25*Math.pow(c,1.4);pts.push(new T.Vector3(x,y,BODY.front(x,y)+.035))}}else{const f=((1+c)/2)**2;pts.push(new T.Vector3(1.05*Math.sin(th),1.35-1.95*f,.75*c))}}
+  const cv=new T.CatmullRomCurve3(pts,true),N=bust?250:190;
+  const link=bust?new T.TorusGeometry(.017,.005,6,12):new T.TorusGeometry(.024,.007,6,14);
   const chain=new T.InstancedMesh(link,gold,N),dm=new T.Object3D(),X=new T.Vector3(1,0,0);
   for(let i=0;i<N;i++){const u=i/N;dm.position.copy(cv.getPointAt(u));dm.quaternion.setFromUnitVectors(X,cv.getTangentAt(u));dm.rotateX(i%2?Math.PI/2:0);dm.scale.set(1.7,1,1);dm.updateMatrix();chain.setMatrixAt(i,dm.matrix)}
   inner.add(chain);
   const front=cv.getPointAt(0);
-  const bail=new T.Mesh(new T.TorusGeometry(.055,.014,10,24),gold);bail.position.set(front.x,front.y-.05,front.z);bail.rotation.y=Math.PI/2;inner.add(bail);
-  drop(inner,[front.x,front.y-.6,front.z],1);
+  const bail=new T.Mesh(new T.TorusGeometry(.055,.014,10,24),gold);bail.position.set(front.x,front.y-(bust?.035:.05),front.z+(bust?.04:0));bail.rotation.y=Math.PI/2;if(bust)bail.scale.setScalar(.6);inner.add(bail);
+  const pd=bust?drop(inner,[front.x,front.y-.33,front.z+.06],.55):drop(inner,[front.x,front.y-.6,front.z],1);if(bust)pd.rotation.x=-.1;
   // earrings: stud + small drop
-  [-1,1].forEach(s=>{const e=new T.Group();e.position.set(s*.52,.72,.25);inner.add(e);
+  const ears=[];[-1,1].forEach(s=>{const e=new T.Group();e.position.set(s*.52,.72,.25);e.userData.s=s;ears.push(e);inner.add(e);
    const stud=new T.Mesh(new T.SphereGeometry(.05,16,12),gold);e.add(stud);
    const lk=new T.Mesh(new T.TorusGeometry(.03,.009,8,16),gold);lk.position.y=-.07;lk.rotation.y=Math.PI/2;e.add(lk);
    drop(e,[0,-.32,0],.5)});
   const tc=new T.Color();
   const set=(n,now)=>{tc.set(COL[n].gem).convertSRGBToLinear().multiplyScalar(.62);if(now){gem.color.copy(tc);gem.emissive.copy(tc).multiplyScalar(.12)}};
   const lerp=k=>{gem.color.lerp(tc,k);gem.emissive.copy(gem.color).multiplyScalar(.12)};
-  return {g,set,lerp};
+  return {g,set,lerp,ears};
  };
+ /* manequim: busto e cabeça, sem braços */
+ const makeBust=()=>{
+  const g=new T.Group(),mat=new T.MeshStandardMaterial({color:0x8c7068,roughness:.55,metalness:0,envMapIntensity:.5});
+  const m=new T.Mesh(BODY.geo(),mat);m.position.y=.06;g.add(m);return g};
  const VH=2*10*Math.tan(15*D); // visible height at z=0, camera z=10, fov 30
 
  /* fixed stage */
@@ -215,7 +246,7 @@ if(window.THREE){
  R2.setPixelRatio(1);R2.outputEncoding=T.sRGBEncoding;
  const sc2=new T.Scene();lights(sc2);sc2.environment=envFor(R2);
  const cam2=new T.PerspectiveCamera(30,1,.1,100);cam2.position.z=10;
- const hp2=makeHP();sc2.add(hp2.g);
+ const hp2=makeHP(true);sc2.add(hp2.g);const bust=makeBust();bust.visible=false;hp2.g.add(bust);
  const snap=(cv,lerpK)=>{
   const p=JSON.parse(cv.dataset.snap);const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);
   const w=Math.round(r.width*d),h=Math.round(r.height*d);if(!w||!h)return;
@@ -225,7 +256,9 @@ if(window.THREE){
   let fx=p.fx||0,fy=p.fy||0,sc=p.scale||1;
   if(p.side){if(wide){fx=.25*p.side;fy=0;sc*=.8}else{fy=-.17;sc*=.95}}
   const base=Math.min(vw/2.6,VH/3.2)*.6;
-  hp2.g.position.set(fx*vw,-fy*VH,0);hp2.g.scale.setScalar(base*sc);hp2.g.rotation.set((p.rx||0)*D,(p.ry||0)*D,(p.rz||0)*D);
+  const bm=!!p.bust;bust.visible=bm;hp2.ears.forEach(e=>{e.visible=!bm});
+  if(bm)sc*=1.12;
+  hp2.g.position.set(fx*vw,-fy*VH-(bm?.05*base*sc:0),0);hp2.g.scale.setScalar(base*sc);hp2.g.rotation.set((p.rx||0)*D,(p.ry||0)*D,(p.rz||0)*D);
   if(lerpK)hp2.lerp(lerpK);else hp2.set(p.color,true);
   R2.render(sc2,cam2);
   const ctx=cv.getContext('2d');ctx.clearRect(0,0,w,h);ctx.drawImage(R2.domElement,0,0,w,h);
@@ -251,3 +284,8 @@ if(window.THREE){
  sw.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.c;$$('#sw button').forEach(x=>x.setAttribute('aria-checked',x===b));$('#cn').textContent=cur});
 }
 }
+
+/* arte "Eu vejo confiança." aparece crescendo quando entra na tela */
+(()=>{const cf=document.querySelector('.cf');if(!cf)return;
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){cf.classList.add('on');return}
+ new IntersectionObserver((es,o)=>{if(es.some(e=>e.isIntersecting)){cf.classList.add('on');o.disconnect()}},{threshold:.3}).observe(cf)})();
