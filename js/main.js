@@ -991,6 +991,9 @@
     const S = { x: 0, y: 0, s: 1, rx: 0, ry: 0, rz: 0, o: 0, init: false };
     const U = { x: 0, y: 0, vx: 0, vy: 0, drag: false, slot: null, id: null };
     const clampX = (v) => Math.max(-1.1, Math.min(1.1, v));
+    // modelo do colar em cada trecho (data-hp "model"): troca com um giro rápido ao descer
+    const M = { vis: 'gota', to: 'gota', t0: 0, on: false, sw: false };
+    const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
     slots.forEach((s) => {
       const el = s.el;
       el.addEventListener('pointerdown', (e) => {
@@ -1056,6 +1059,31 @@
       const T_ = { rx: (p.rx || 0) * D + U.x, ry: (p.ry || 0) * D + (U.drag ? 0 : wob) + U.y, rz: (p.rz || 0) * D };
       const o = bd < H * 0.85 ? 1 : 0;
       hp.set(p.color);
+      const want = p.model || 'gota';
+      if (want !== M.to) M.to = want;
+      if (!M.on && M.vis !== M.to) {
+        if (RM || !S.init) {
+          M.vis = M.to;
+          hp.setModel(M.vis);
+        } else {
+          M.on = true;
+          M.sw = false;
+          M.t0 = t;
+        }
+      }
+      let mf = 1,
+        spin = 0;
+      if (M.on) {
+        const e = Math.min(1, (t - M.t0) / 900);
+        if (e >= 0.5 && !M.sw) {
+          M.sw = true;
+          M.vis = M.to;
+          hp.setModel(M.vis);
+        }
+        mf = e < 0.5 ? 1 - 0.8 * ease(e * 2) : 0.2 + 0.8 * ease((e - 0.5) * 2);
+        spin = ease(e) * Math.PI * 2;
+        if (e >= 1) M.on = false;
+      }
       const k = S.init && !RM ? 0.12 : 1,
         kr = !S.init || RM ? 1 : U.drag ? 0.35 : 0.07;
       S.x += (tx - S.x) * k;
@@ -1067,10 +1095,10 @@
       hp.lerp(S.init && !RM ? 0.06 : 1);
       S.init = true;
       if (+st.style.opacity !== o) st.style.opacity = o;
-      if (o || Math.abs(S.x - tx) > 0.01) {
+      if (o || M.on || Math.abs(S.x - tx) > 0.01) {
         hp.g.position.set(S.x, S.y, 0);
-        hp.g.scale.setScalar(S.s);
-        hp.g.rotation.set(S.rx, S.ry, S.rz);
+        hp.g.scale.setScalar(S.s * mf);
+        hp.g.rotation.set(S.rx, S.ry + spin, S.rz);
         R1.render(sc1, cam1);
       }
       requestAnimationFrame(frame);
